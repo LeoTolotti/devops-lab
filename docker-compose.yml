@@ -1,0 +1,42 @@
+services:
+  api:
+    build: ./api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+      - redis
+      - localstack
+    environment:
+      DB_HOST: db
+      REDIS_HOST: redis
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    command: npm run dev
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: devops
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  localstack:
+    image: localstack/localstack:3.0
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3,sqs,lambda
+
+volumes:
+  db_data:

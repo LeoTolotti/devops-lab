@@ -1,0 +1,29 @@
+name: DevOps CI Pipeline
+
+on:
+  push:
+    branches: ["main", "development"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: ./api
+        run: npm install
+
+      - name: Run basic test (placeholder)
+        working-directory: ./api
+        run: node index.js &
+
+      - name: Build Docker image
+        run: docker build -t devops-lab-api ./api
