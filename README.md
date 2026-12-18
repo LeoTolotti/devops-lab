@@ -33,17 +33,38 @@ A hands-on lab for a production-like local environment: a Node.js API backed by 
 
 ## ✨ What it demonstrates
 
-- **Cache-aside pattern**: `GET /users` reads from Redis first and falls back to PostgreSQL, caching the result for 30 seconds
-- **Multi-service orchestration** with Docker Compose: dependencies, volumes, environment variables
-- **AWS without AWS**: LocalStack plus an init script that creates an S3 bucket
-- **CI pipeline**: GitHub Actions installs dependencies, starts the API and builds the Docker image on every push to `main` and `development`
+- **Cache-aside pattern**: `GET /users` reads from Redis first and falls back to PostgreSQL, caching the result for 30 seconds. Creating a user invalidates the cache, so the list is never stale
+- **Graceful degradation**: if Redis goes down the API keeps working from PostgreSQL, and `/health` reports `degraded`
+- **Multi-service orchestration** with Docker Compose: health checks, startup order, volumes, environment variables
+- **Schema on startup**: the `users` table is created from `api/db/schema.sql`, both by Postgres on a fresh volume and by the API at boot
+- **AWS without AWS**: LocalStack runs an init script automatically and creates an S3 bucket
+- **CI pipeline**: GitHub Actions installs dependencies and builds the Docker image on every push to `main` and `development`
 
 ## 📡 Endpoints
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/users` | Create a user (`{ "name": "Ada" }`) |
-| `GET` | `/users` | List users (cached in Redis for 30 s) |
+| `POST` | `/users` | Create a user (`{ "name": "Ada" }`, 1–100 characters) |
+| `GET` | `/users` | List users; `X-Cache: HIT` or `MISS` shows where it came from |
+| `GET` | `/health` | `200` when PostgreSQL and Redis respond, `503` when one is down |
+
+Errors return `{ "error": "message" }` with `400` (invalid input), `404` (unknown route) or `500`.
+
+## 🗂 Project structure
+
+```
+api/
+├─ db/schema.sql          # Idempotent schema, shared by Postgres init and the API
+├─ scripts/               # LocalStack init script
+├─ src/
+│  ├─ app.js              # Express app (routes, validation, error handling)
+│  ├─ config.js           # Settings from environment variables
+│  ├─ db.js               # PostgreSQL pool and schema setup
+│  └─ redis.js            # Redis client
+├─ index.js               # Entry point: connects, starts, shuts down gracefully
+└─ Dockerfile
+docker-compose.yml
+```
 
 ## 🚀 Getting started
 
@@ -55,23 +76,21 @@ cd devops-lab
 docker compose up --build
 ```
 
-Create the S3 bucket in LocalStack:
-
-```bash
-docker compose exec localstack sh -c "$(cat api/scripts/init-localstack.sh)"
-```
+Database credentials default to `dev` / `dev`. To change them, copy `.env.example` to `.env` and edit it.
 
 Try it:
 
 ```bash
 curl -X POST localhost:3000/users -H "Content-Type: application/json" -d '{"name":"Ada"}'
-curl localhost:3000/users
+curl -i localhost:3000/users
+curl localhost:3000/health
+docker compose exec localstack awslocal s3 ls
 ```
 
 ## 🔮 Next steps
 
-- Real tests in the CI pipeline
-- Database migrations
+- Automated tests and a CI job that runs the whole stack
+- Versioned database migrations
 - An SQS consumer and a Lambda deployed to LocalStack
 - Infrastructure as code (Terraform against LocalStack)
 
