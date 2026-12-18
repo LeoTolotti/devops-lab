@@ -38,7 +38,7 @@ A hands-on lab for a production-like local environment: a Node.js API backed by 
 - **Multi-service orchestration** with Docker Compose: health checks, startup order, volumes, environment variables
 - **Schema on startup**: the `users` table is created from `api/db/schema.sql`, both by Postgres on a fresh volume and by the API at boot
 - **AWS without AWS**: LocalStack runs an init script automatically and creates an S3 bucket
-- **CI pipeline**: GitHub Actions installs dependencies and builds the Docker image on every push to `main` and `development`
+- **Tests and CI**: Jest + Supertest unit tests with in-memory fakes for PostgreSQL and Redis, then a second job that starts the whole stack with Docker Compose and runs an end-to-end smoke test (`scripts/smoke-test.sh`)
 
 ## 📡 Endpoints
 
@@ -87,9 +87,15 @@ curl localhost:3000/health
 docker compose exec localstack awslocal s3 ls
 ```
 
+Run the tests:
+
+```bash
+cd api && npm test          # unit tests, no services needed
+./scripts/smoke-test.sh     # end-to-end, with the stack running
+```
+
 ## 🔮 Next steps
 
-- Automated tests and a CI job that runs the whole stack
 - Versioned database migrations
 - An SQS consumer and a Lambda deployed to LocalStack
 - Infrastructure as code (Terraform against LocalStack)
