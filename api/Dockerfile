@@ -1,12 +1,13 @@
-FROM node:20
+FROM node:20-alpine
 
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 COPY . .
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev"]
+# docker-compose overrides this with `npm run dev` for hot reload
+CMD ["npm", "start"]

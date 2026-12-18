@@ -4,12 +4,20 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - db
-      - redis
-      - localstack
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      localstack:
+        condition: service_started
     environment:
+      PORT: 3000
       DB_HOST: db
-      REDIS_HOST: redis
+      DB_USER: ${POSTGRES_USER:-dev}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-dev}
+      DB_NAME: ${POSTGRES_DB:-devops}
+      REDIS_URL: redis://redis:6379
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-30}
     volumes:
       - ./api:/app
       - /app/node_modules
@@ -18,18 +26,29 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: dev
-      POSTGRES_PASSWORD: dev
-      POSTGRES_DB: devops
+      POSTGRES_USER: ${POSTGRES_USER:-dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-devops}
     ports:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+      - ./api/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dev} -d ${POSTGRES_DB:-devops}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   localstack:
     image: localstack/localstack:3.0
@@ -37,6 +56,9 @@ services:
       - "4566:4566"
     environment:
       SERVICES: s3,sqs,lambda
+    volumes:
+      # Scripts in ready.d run automatically once LocalStack is up
+      - ./api/scripts/init-localstack.sh:/etc/localstack/init/ready.d/init-localstack.sh:ro
 
 volumes:
   db_data:
