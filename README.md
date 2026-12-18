@@ -95,11 +95,30 @@ cd api && npm test          # unit tests, no services needed
 ./scripts/smoke-test.sh     # end-to-end, with the stack running
 ```
 
+## 🧠 Technical decisions
+
+- **Cache-aside with explicit invalidation**: reads fill the cache, writes delete it. Simple and predictable for a single list key.
+- **Redis is optional at runtime**: cache errors are logged and the API falls back to PostgreSQL, so a cache outage degrades speed, not availability.
+- **One idempotent `schema.sql`** used by both the Postgres init script and the API at boot, so fresh and existing volumes end up with the same schema.
+- **Dependencies injected into `createApp`**: unit tests run with in-memory fakes, while the CI smoke test exercises the real stack.
+
+## ⚠️ Known limitations
+
+- **Single table, no migration tool**: schema changes beyond `CREATE TABLE IF NOT EXISTS` would need something like node-pg-migrate.
+- **SQS and Lambda are enabled in LocalStack but not used yet**; only the S3 bucket is created.
+- **No authentication** on the API.
+- **Development image**: the container runs nodemon with a bind mount; there is no separate production Dockerfile stage.
+- **One cache key for the whole list**: fine for a lab, but it would not scale with pagination or filters.
+
 ## 🔮 Next steps
 
 - Versioned database migrations
 - An SQS consumer and a Lambda deployed to LocalStack
 - Infrastructure as code (Terraform against LocalStack)
+
+## 📄 License
+
+MIT. See [LICENSE](LICENSE).
 
 ---
 
