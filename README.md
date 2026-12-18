@@ -2,6 +2,7 @@
 
 A hands-on lab for a production-like local environment: a Node.js API backed by PostgreSQL and Redis, AWS services emulated with LocalStack, everything orchestrated with Docker Compose and built in CI with GitHub Actions.
 
+[![CI](https://github.com/LeoTolotti/devops-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/LeoTolotti/devops-lab/actions/workflows/ci.yml)
 ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=flat-square&logo=postgresql&logoColor=white)
