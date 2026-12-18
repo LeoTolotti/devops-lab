@@ -1,15 +1,15 @@
 {
   "name": "api",
   "version": "1.0.0",
-  "description": "",
+  "description": "Express API backed by PostgreSQL and Redis for the DevOps lab",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Leonardo Tolotti",
+  "license": "MIT",
   "dependencies": {
     "express": "^5.2.1",
     "pg": "^8.20.0",

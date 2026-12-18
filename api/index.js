@@ -1,35 +1,33 @@
-const express = require("express");
-const db = require("./db");
-const redis = require("./redis");
+const config = require("./src/config");
+const { pool, ensureSchema } = require("./src/db");
+const cache = require("./src/redis");
+const { createApp } = require("./src/app");
 
-const app = express();
-app.use(express.json());
+async function main() {
+  await cache.connect();
+  await ensureSchema();
 
-// CREATE
-app.post("/users", async (req, res) => {
-  const { name } = req.body;
+  const app = createApp({
+    db: pool,
+    cache,
+    cacheTtlSeconds: config.cacheTtlSeconds,
+  });
 
-  const result = await db.query(
-    "INSERT INTO users (name) VALUES ($1) RETURNING *",
-    [name],
-  );
+  const server = app.listen(config.port, () => {
+    console.log(`API listening on port ${config.port}`);
+  });
 
-  res.json(result.rows[0]);
+  const shutdown = async (signal) => {
+    console.log(`${signal} received, shutting down`);
+    server.close();
+    await Promise.allSettled([pool.end(), cache.quit()]);
+    process.exit(0);
+  };
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+}
+
+main().catch((error) => {
+  console.error("Failed to start:", error);
+  process.exit(1);
 });
-
-// READ (com cache)
-app.get("/users", async (req, res) => {
-  const cached = await redis.get("users");
-
-  if (cached) {
-    return res.json(JSON.parse(cached));
-  }
-
-  const result = await db.query("SELECT * FROM users");
-
-  await redis.setEx("users", 30, JSON.stringify(result.rows));
-
-  res.json(result.rows);
-});
-
-app.listen(3000, () => console.log("API rodando 🚀"));
